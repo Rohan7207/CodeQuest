@@ -5,7 +5,8 @@ import java.util.Objects;
 import java.util.Optional;
 
 /**
- * Represents an explorable room belonging to a {@link Region}, with a {@link TileMap} and exits.
+ * Represents an explorable room belonging to a {@link Region}, with a {@link TileMap},
+ * exit transitions, and collectible coins.
  */
 public final class Room {
 
@@ -14,9 +15,10 @@ public final class Room {
     private final String regionId;
     private final TileMap tileMap;
     private final List<Transition> transitions;
+    private final List<Coin> coins;
 
     /**
-     * Creates a room definition.
+     * Creates a room definition without coins.
      *
      * @param id          unique room identifier
      * @param name        human-readable room name
@@ -25,11 +27,33 @@ public final class Room {
      * @param transitions exit transitions from this room
      */
     public Room(String id, String name, String regionId, TileMap tileMap, List<Transition> transitions) {
+        this(id, name, regionId, tileMap, transitions, List.of());
+    }
+
+    /**
+     * Creates a room definition with coins.
+     *
+     * @param id          unique room identifier
+     * @param name        human-readable room name
+     * @param regionId    owning region identifier
+     * @param tileMap     tile map for this room
+     * @param transitions exit transitions from this room
+     * @param coins       collectible coins placed in this room
+     */
+    public Room(
+            String id,
+            String name,
+            String regionId,
+            TileMap tileMap,
+            List<Transition> transitions,
+            List<Coin> coins
+    ) {
         this.id = Objects.requireNonNull(id, "id must not be null");
         this.name = Objects.requireNonNull(name, "name must not be null");
         this.regionId = Objects.requireNonNull(regionId, "regionId must not be null");
         this.tileMap = Objects.requireNonNull(tileMap, "tileMap must not be null");
         this.transitions = List.copyOf(Objects.requireNonNull(transitions, "transitions must not be null"));
+        this.coins = List.copyOf(Objects.requireNonNull(coins, "coins must not be null"));
     }
 
     /**
@@ -68,5 +92,9 @@ public final class Room {
 
     public List<Transition> getTransitions() {
         return transitions;
+    }
+
+    public List<Coin> getCoins() {
+        return coins;
     }
 }

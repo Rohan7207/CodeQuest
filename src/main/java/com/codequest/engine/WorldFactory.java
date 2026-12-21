@@ -1,5 +1,6 @@
 package com.codequest.engine;
 
+import com.codequest.model.Coin;
 import com.codequest.model.Region;
 import com.codequest.model.Room;
 import com.codequest.model.TileMap;
@@ -96,12 +97,21 @@ public final class WorldFactory {
                 Transition.atTile(14, 19, tileSize, ROOM_MEADOW_FIELDS, 14, 1, playerSize)
         );
 
+        List<Coin> coins = List.of(
+                Coin.atTile(12, 5, tileSize),
+                Coin.atTile(17, 5, tileSize),
+                Coin.atTile(9, 10, tileSize),
+                Coin.atTile(22, 9, tileSize),
+                Coin.atTile(14, 15, tileSize)
+        );
+
         return new Room(
                 ROOM_WOODS_CLEARING,
                 "Forest Clearing",
                 REGION_WOODS,
                 map,
-                transitions
+                transitions,
+                coins
         );
     }
 
@@ -136,12 +146,20 @@ public final class WorldFactory {
                 Transition.atTile(14, 19, tileSize, ROOM_RUINS_COURTYARD, 14, 1, playerSize)
         );
 
+        List<Coin> coins = List.of(
+                Coin.atTile(6, 9, tileSize),
+                Coin.atTile(14, 11, tileSize),
+                Coin.atTile(16, 15, tileSize),
+                Coin.atTile(13, 17, tileSize)
+        );
+
         return new Room(
                 ROOM_WOODS_GROVE,
                 "Deep Grove",
                 REGION_WOODS,
                 map,
-                transitions
+                transitions,
+                coins
         );
     }
 
@@ -176,12 +194,21 @@ public final class WorldFactory {
                 Transition.atTile(29, 10, tileSize, ROOM_RUINS_COURTYARD, 1, 10, playerSize)
         );
 
+        List<Coin> coins = List.of(
+                Coin.atTile(14, 4, tileSize),
+                Coin.atTile(13, 9, tileSize),
+                Coin.atTile(22, 9, tileSize),
+                Coin.atTile(14, 12, tileSize),
+                Coin.atTile(6, 16, tileSize)
+        );
+
         return new Room(
                 ROOM_MEADOW_FIELDS,
                 "Flower Fields",
                 REGION_MEADOW,
                 map,
-                transitions
+                transitions,
+                coins
         );
     }
 
@@ -216,12 +243,21 @@ public final class WorldFactory {
                 Transition.atTile(0, 10, tileSize, ROOM_MEADOW_FIELDS, 28, 10, playerSize)
         );
 
+        List<Coin> coins = List.of(
+                Coin.atTile(14, 4, tileSize),
+                Coin.atTile(6, 9, tileSize),
+                Coin.atTile(22, 9, tileSize),
+                Coin.atTile(14, 14, tileSize),
+                Coin.atTile(10, 17, tileSize)
+        );
+
         return new Room(
                 ROOM_RUINS_COURTYARD,
                 "Sunken Courtyard",
                 REGION_RUINS,
                 map,
-                transitions
+                transitions,
+                coins
         );
     }
 }

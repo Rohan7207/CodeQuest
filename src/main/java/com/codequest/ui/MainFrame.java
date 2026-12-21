@@ -51,7 +51,7 @@ public class MainFrame extends JFrame {
         this.shutdownHooks = new ArrayList<>();
 
         this.mainMenuPanel = new MainMenuPanel(
-                () -> showScreen(Screen.GAME),
+                this::startNewGame,
                 () -> showPlaceholderDialog("Load Game"),
                 () -> showPlaceholderDialog("Leaderboard"),
                 this::shutdown
@@ -176,6 +176,11 @@ public class MainFrame extends JFrame {
         shutdownHooks.clear();
 
         dispose();
+    }
+
+    private void startNewGame() {
+        gamePanel.resetGame();
+        showScreen(Screen.GAME);
     }
 
     private void showPlaceholderDialog(String featureName) {

@@ -38,7 +38,10 @@ final class PixelArtSprites {
             Map.entry('q', new Color(84, 92, 102)),
             Map.entry('f', new Color(244, 212, 72)),
             Map.entry('F', new Color(224, 96, 118)),
-            Map.entry('v', new Color(248, 250, 252))
+            Map.entry('v', new Color(248, 250, 252)),
+            Map.entry('c', new Color(180, 124, 24)),
+            Map.entry('C', new Color(238, 186, 48)),
+            Map.entry('y', new Color(254, 232, 122))
     );
 
     private static final Map<Character, Color> HERO_PALETTE = Map.ofEntries(
@@ -58,6 +61,27 @@ final class PixelArtSprites {
     );
 
     private PixelArtSprites() {
+    }
+
+    static BufferedImage createCoinSprite() {
+        return fromPattern(new String[]{
+                "................",
+                ".....cccccc.....",
+                "...ccCCCCCCcc...",
+                "..cCCyyyyyyCCc..",
+                "..cCyCCyyCCyCc..",
+                ".cCCyCyCCyCyCCc.",
+                ".cCCyCyCCyCyCCc.",
+                ".cCCyCyCCyCyCCc.",
+                ".cCCyCyCCyCyCCc.",
+                ".cCCyCyCCyCyCCc.",
+                "..cCyCCyyCCyCc..",
+                "..cCCyyyyyyCCc..",
+                "...ccCCCCCCcc...",
+                ".....cccccc.....",
+                "................",
+                "................"
+        }, TILE_PALETTE);
     }
 
     static BufferedImage createTileSprite(TileType type) {

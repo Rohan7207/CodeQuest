@@ -1,17 +1,17 @@
 package com.codequest.engine;
 
-import com.codequest.model.Player;
-import com.codequest.model.Region;
-import com.codequest.model.Room;
-import com.codequest.model.TileMap;
-import com.codequest.model.Transition;
-
 import java.util.Collection;
 import java.util.Collections;
 import java.util.LinkedHashMap;
 import java.util.Map;
 import java.util.Objects;
 import java.util.Optional;
+
+import com.codequest.model.Player;
+import com.codequest.model.Region;
+import com.codequest.model.Room;
+import com.codequest.model.TileMap;
+import com.codequest.model.Transition;
 
 /**
  * Manages the active {@link Region}, active {@link Room}, and safe room-to-room transitions.
@@ -99,7 +99,12 @@ public final class WorldManager {
         setCurrentRoom(targetRoom.getId());
         player.setX(transition.getSpawnX());
         player.setY(transition.getSpawnY());
-        awaitingTransitionExit = true;
+        awaitingTransitionExit = currentRoom.findTriggeredTransition(
+                player.getX(),
+                player.getY(),
+                player.getWidth(),
+                player.getHeight()
+        ).isPresent();
         return Optional.of(transition);
     }
 

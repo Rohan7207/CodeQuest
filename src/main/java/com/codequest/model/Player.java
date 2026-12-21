@@ -3,7 +3,8 @@ package com.codequest.model;
 import java.util.Objects;
 
 /**
- * Represents the player character with world coordinates, speed, collision bounds, and animation state.
+ * Represents the player character with world coordinates, speed, collision bounds,
+ * animation state, health, and collected coins.
  */
 public class Player {
 
@@ -11,6 +12,7 @@ public class Player {
     public static final double IDLE_FRAME_DURATION = 0.45;
     public static final int WALK_FRAME_COUNT = 4;
     public static final int IDLE_FRAME_COUNT = 2;
+    public static final int DEFAULT_MAX_HEALTH = 100;
 
     private double x;
     private double y;
@@ -23,8 +25,12 @@ public class Player {
     private double animationTimer;
     private int animationFrame;
 
+    private final int maxHealth;
+    private int currentHealth;
+    private int coinsCollected;
+
     /**
-     * Creates a player at the given world position.
+     * Creates a player at the given world position with default maximum health.
      *
      * @param x      initial X coordinate in pixels
      * @param y      initial Y coordinate in pixels
@@ -33,11 +39,28 @@ public class Player {
      * @param speed  movement speed in pixels per second
      */
     public Player(double x, double y, double width, double height, double speed) {
+        this(x, y, width, height, speed, DEFAULT_MAX_HEALTH);
+    }
+
+    /**
+     * Creates a player at the given world position with explicit maximum health.
+     *
+     * @param x         initial X coordinate in pixels
+     * @param y         initial Y coordinate in pixels
+     * @param width     collision box width in pixels
+     * @param height    collision box height in pixels
+     * @param speed     movement speed in pixels per second
+     * @param maxHealth maximum health points (must be positive)
+     */
+    public Player(double x, double y, double width, double height, double speed, int maxHealth) {
         if (width <= 0 || height <= 0) {
             throw new IllegalArgumentException("Player dimensions must be positive");
         }
         if (speed < 0) {
             throw new IllegalArgumentException("Player speed must be non-negative");
+        }
+        if (maxHealth <= 0) {
+            throw new IllegalArgumentException("Player maxHealth must be positive");
         }
         this.x = x;
         this.y = y;
@@ -48,6 +71,58 @@ public class Player {
         this.moving = false;
         this.animationTimer = 0.0;
         this.animationFrame = 0;
+        this.maxHealth = maxHealth;
+        this.currentHealth = maxHealth;
+        this.coinsCollected = 0;
+    }
+
+    /**
+     * Reduces current health by {@code amount}, clamped at {@code 0}.
+     *
+     * @param amount non-negative damage points
+     */
+    public void takeDamage(int amount) {
+        if (amount < 0) {
+            throw new IllegalArgumentException("Damage amount must be non-negative");
+        }
+        this.currentHealth = Math.max(0, this.currentHealth - amount);
+    }
+
+    /**
+     * Restores current health by {@code amount} while alive, clamped at {@link #getMaxHealth()}.
+     * Has no effect if the player is already at zero health.
+     *
+     * @param amount non-negative heal points
+     */
+    public void heal(int amount) {
+        if (amount < 0) {
+            throw new IllegalArgumentException("Heal amount must be non-negative");
+        }
+        if (!isAlive()) {
+            return;
+        }
+        this.currentHealth = (int) Math.min(this.maxHealth, (long) this.currentHealth + amount);
+    }
+
+    /**
+     * Returns whether the player still has health remaining.
+     *
+     * @return {@code true} when {@code currentHealth > 0}
+     */
+    public boolean isAlive() {
+        return currentHealth > 0;
+    }
+
+    /**
+     * Adds collected coins to the player's total.
+     *
+     * @param amount non-negative coin count
+     */
+    public void addCoins(int amount) {
+        if (amount < 0) {
+            throw new IllegalArgumentException("Coin amount must be non-negative");
+        }
+        this.coinsCollected += amount;
     }
 
     /**
@@ -119,6 +194,18 @@ public class Player {
 
     public int getAnimationFrame() {
         return animationFrame;
+    }
+
+    public int getMaxHealth() {
+        return maxHealth;
+    }
+
+    public int getCurrentHealth() {
+        return currentHealth;
+    }
+
+    public int getCoinsCollected() {
+        return coinsCollected;
     }
 
     public double getCenterX() {

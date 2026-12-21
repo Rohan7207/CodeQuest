@@ -1,6 +1,8 @@
 package com.codequest.engine;
 
+import com.codequest.model.Coin;
 import com.codequest.model.Direction;
+import com.codequest.model.GameState;
 import com.codequest.model.InputState;
 import com.codequest.model.Player;
 import com.codequest.model.Region;
@@ -14,7 +16,7 @@ import java.util.Optional;
 
 /**
  * Pure-Java game simulation engine responsible for updating player movement,
- * room transitions, and camera tracking.
+ * coin collection, room transitions, game state, and camera tracking.
  */
 public class GameEngine {
 
@@ -28,6 +30,7 @@ public class GameEngine {
     private final Player player;
     private final InputState inputState;
     private final Camera camera;
+    private GameState gameState;
 
     /**
      * Creates a game engine with the default three-region world and starting clearing position.
@@ -70,6 +73,7 @@ public class GameEngine {
         this.player = Objects.requireNonNull(player, "player must not be null");
         this.inputState = Objects.requireNonNull(inputState, "inputState must not be null");
         this.camera = Objects.requireNonNull(camera, "camera must not be null");
+        this.gameState = player.isAlive() ? GameState.PLAYING : GameState.GAME_OVER;
         centerCameraOnPlayer();
     }
 
@@ -90,13 +94,16 @@ public class GameEngine {
     }
 
     /**
-     * Advances the simulation by {@code deltaSeconds}, resolving collision, room transitions,
-     * animation, and camera tracking.
+     * Advances the simulation by {@code deltaSeconds} only when {@link GameState#PLAYING}.
      *
      * @param deltaSeconds elapsed frame time in seconds
      */
     public void update(double deltaSeconds) {
-        if (deltaSeconds <= 0) {
+        if (!player.isAlive()) {
+            triggerGameOver();
+            return;
+        }
+        if (gameState != GameState.PLAYING || deltaSeconds <= 0) {
             return;
         }
         double dt = Math.min(deltaSeconds, MAX_DELTA_SECONDS);
@@ -105,6 +112,7 @@ public class GameEngine {
         double dirY = inputState.getNormalizedY();
         if (dirX == 0.0 && dirY == 0.0) {
             player.updateAnimation(false, dt);
+            collectOverlappingCoins();
             centerCameraOnPlayer();
             return;
         }
@@ -141,6 +149,8 @@ public class GameEngine {
         boolean moved = Math.abs(resolvedX - prevX) > 1e-6 || Math.abs(resolvedY - prevY) > 1e-6;
         player.updateAnimation(moved, dt);
 
+        collectOverlappingCoins();
+
         Optional<Transition> transition = worldManager.checkAndApplyTransition(player);
         if (transition.isPresent()) {
             inputState.reset();
@@ -148,6 +158,81 @@ public class GameEngine {
         }
 
         centerCameraOnPlayer();
+    }
+
+    private void collectOverlappingCoins() {
+        for (Coin coin : worldManager.getCurrentRoom().getCoins()) {
+            if (!coin.isCollected()
+                    && coin.intersects(player.getX(), player.getY(), player.getWidth(), player.getHeight())
+                    && coin.collect()) {
+                player.addCoins(coin.getValue());
+            }
+        }
+    }
+
+    /**
+     * Applies damage to the player and transitions to {@link GameState#GAME_OVER} if health reaches zero.
+     *
+     * @param amount non-negative damage points
+     */
+    public void damagePlayer(int amount) {
+        if (gameState == GameState.GAME_OVER) {
+            return;
+        }
+        player.takeDamage(amount);
+        if (!player.isAlive()) {
+            triggerGameOver();
+        }
+    }
+
+    /**
+     * Heals the player while alive.
+     *
+     * @param amount non-negative heal points
+     */
+    public void healPlayer(int amount) {
+        if (gameState == GameState.GAME_OVER) {
+            return;
+        }
+        player.heal(amount);
+    }
+
+    /**
+     * Pauses the game if currently playing and clears held input state.
+     */
+    public void pause() {
+        if (gameState == GameState.PLAYING) {
+            gameState = GameState.PAUSED;
+            inputState.reset();
+            player.updateAnimation(false, 0.0);
+        }
+    }
+
+    /**
+     * Resumes the game if currently paused.
+     */
+    public void resume() {
+        if (gameState == GameState.PAUSED) {
+            gameState = GameState.PLAYING;
+            inputState.reset();
+        }
+    }
+
+    /**
+     * Toggles between {@link GameState#PLAYING} and {@link GameState#PAUSED}.
+     */
+    public void togglePause() {
+        if (gameState == GameState.PLAYING) {
+            pause();
+        } else if (gameState == GameState.PAUSED) {
+            resume();
+        }
+    }
+
+    private void triggerGameOver() {
+        gameState = GameState.GAME_OVER;
+        inputState.reset();
+        player.updateAnimation(false, 0.0);
     }
 
     /**
@@ -169,6 +254,10 @@ public class GameEngine {
         } else {
             player.setFacing(dirY > 0 ? Direction.DOWN : Direction.UP);
         }
+    }
+
+    public GameState getGameState() {
+        return gameState;
     }
 
     public WorldManager getWorldManager() {

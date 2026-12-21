@@ -23,9 +23,10 @@ public final class SpriteManager {
     private final Map<TileType, BufferedImage> tileSprites;
     private final Map<Direction, BufferedImage[]> playerIdleSprites;
     private final Map<Direction, BufferedImage[]> playerWalkSprites;
+    private final BufferedImage coinSprite;
 
     /**
-     * Loads and caches all tile and character sprites once at initialization.
+     * Loads and caches all tile, item, and character sprites once at initialization.
      */
     public SpriteManager() {
         this.tileSprites = new EnumMap<>(TileType.class);
@@ -34,6 +35,8 @@ public final class SpriteManager {
 
         loadTileSprites();
         loadPlayerSprites();
+        BufferedImage loadedCoin = tryLoadImage("/sprites/items/coin.png");
+        this.coinSprite = loadedCoin != null ? loadedCoin : PixelArtSprites.createCoinSprite();
     }
 
     private void loadTileSprites() {
@@ -107,5 +110,14 @@ public final class SpriteManager {
                 : playerIdleSprites.get(direction);
         int safeIndex = Math.floorMod(frame, frames.length);
         return frames[safeIndex];
+    }
+
+    /**
+     * Returns the cached coin sprite.
+     *
+     * @return cached coin {@link BufferedImage}
+     */
+    public BufferedImage getCoinSprite() {
+        return coinSprite;
     }
 }

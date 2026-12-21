@@ -3,6 +3,7 @@ package com.codequest.ui;
 import com.codequest.engine.Camera;
 import com.codequest.engine.GameEngine;
 import com.codequest.engine.WorldManager;
+import com.codequest.model.Coin;
 import com.codequest.model.Player;
 import com.codequest.model.Region;
 import com.codequest.model.Room;
@@ -17,19 +18,25 @@ import java.awt.image.BufferedImage;
 import java.util.Objects;
 
 /**
- * Renders the visible 2D pixel-art tile world, exit markers, animated player,
- * and screen-space HUD using {@link Camera} world-to-screen coordinate transforms.
+ * Renders the visible 2D pixel-art tile world, coins, exit markers, animated player,
+ * and fixed screen-space HUD using {@link Camera} world-to-screen coordinate transforms.
  */
 public final class WorldRenderer {
 
     private static final Color VIEWPORT_BG = new Color(16, 22, 32);
     private static final Color TRANSITION_GLOW = new Color(234, 192, 92, 70);
     private static final Color TRANSITION_BORDER = new Color(250, 218, 120, 150);
-    private static final Color HUD_BG = new Color(16, 22, 32, 215);
-    private static final Color HUD_BORDER = new Color(180, 146, 78, 170);
+
+    private static final Color HUD_BG = new Color(16, 22, 32, 220);
+    private static final Color HUD_BORDER = new Color(180, 146, 78, 180);
     private static final Color HUD_TEXT = new Color(248, 244, 232);
+    private static final Color HEALTH_BAR_BG = new Color(45, 55, 72);
+    private static final Color HEALTH_HIGH = new Color(56, 178, 92);
+    private static final Color HEALTH_MED = new Color(234, 179, 8);
+    private static final Color HEALTH_LOW = new Color(220, 68, 68);
+
     private static final Font HUD_FONT = new Font(Font.SANS_SERIF, Font.PLAIN, 13);
-    private static final Font LOCATION_FONT = new Font(Font.SANS_SERIF, Font.BOLD, 13);
+    private static final Font HUD_BOLD_FONT = new Font(Font.SANS_SERIF, Font.BOLD, 13);
 
     private final SpriteManager spriteManager;
 
@@ -87,10 +94,12 @@ public final class WorldRenderer {
 
         drawVisibleTiles(g2, map, camera, viewportWidth, viewportHeight);
         drawTransitionMarkers(g2, room, camera, viewportWidth, viewportHeight);
+        drawCoins(g2, room, camera, viewportWidth, viewportHeight);
         drawPlayer(g2, player, camera, map.getTileSize());
 
-        // Screen-space HUD (independent of camera movement)
+        // Fixed screen-space HUD (independent of camera movement)
         drawLocationHud(g2, region.getName() + " — " + room.getName());
+        drawStatusHud(g2, player);
         drawControlsHud(g2, viewportHeight);
     }
 
@@ -145,6 +154,30 @@ public final class WorldRenderer {
         }
     }
 
+    private void drawCoins(
+            Graphics2D g2,
+            Room room,
+            Camera camera,
+            int viewportWidth,
+            int viewportHeight
+    ) {
+        BufferedImage coinSprite = spriteManager.getCoinSprite();
+        for (Coin coin : room.getCoins()) {
+            if (coin.isCollected()) {
+                continue;
+            }
+            int screenX = (int) Math.round(camera.worldToScreenX(coin.getX()));
+            int screenY = (int) Math.round(camera.worldToScreenY(coin.getY()));
+            int size = (int) Math.round(coin.getSize());
+
+            if (screenX + size < 0 || screenX > viewportWidth
+                    || screenY + size < 0 || screenY > viewportHeight) {
+                continue;
+            }
+            g2.drawImage(coinSprite, screenX, screenY, size, size, null);
+        }
+    }
+
     private void drawPlayer(Graphics2D g2, Player player, Camera camera, int spriteDisplaySize) {
         BufferedImage sprite = spriteManager.getPlayerSprite(
                 player.getFacing(),
@@ -162,7 +195,7 @@ public final class WorldRenderer {
 
     private void drawLocationHud(Graphics2D g2, String locationText) {
         g2.setRenderingHint(RenderingHints.KEY_TEXT_ANTIALIASING, RenderingHints.VALUE_TEXT_ANTIALIAS_ON);
-        g2.setFont(LOCATION_FONT);
+        g2.setFont(HUD_BOLD_FONT);
         int paddingX = 12;
         int boxWidth = g2.getFontMetrics().stringWidth(locationText) + paddingX * 2;
         int boxHeight = 28;
@@ -177,9 +210,51 @@ public final class WorldRenderer {
         g2.drawString(locationText, x + paddingX, y + 19);
     }
 
+    private void drawStatusHud(Graphics2D g2, Player player) {
+        g2.setRenderingHint(RenderingHints.KEY_TEXT_ANTIALIASING, RenderingHints.VALUE_TEXT_ANTIALIAS_ON);
+
+        int x = 14;
+        int y = 48;
+        int boxWidth = 274;
+        int boxHeight = 36;
+
+        g2.setColor(HUD_BG);
+        g2.fillRoundRect(x, y, boxWidth, boxHeight, 8, 8);
+        g2.setColor(HUD_BORDER);
+        g2.drawRoundRect(x, y, boxWidth, boxHeight, 8, 8);
+
+        // Health bar
+        double ratio = (double) player.getCurrentHealth() / player.getMaxHealth();
+        int barX = x + 10;
+        int barY = y + 11;
+        int barWidth = 104;
+        int barHeight = 14;
+
+        g2.setColor(HEALTH_BAR_BG);
+        g2.fillRoundRect(barX, barY, barWidth, barHeight, 6, 6);
+
+        Color fill = ratio > 0.5 ? HEALTH_HIGH : (ratio > 0.25 ? HEALTH_MED : HEALTH_LOW);
+        int fillWidth = (int) Math.round(barWidth * ratio);
+        if (fillWidth > 0) {
+            g2.setColor(fill);
+            g2.fillRoundRect(barX, barY, fillWidth, barHeight, 6, 6);
+        }
+
+        g2.setFont(HUD_BOLD_FONT);
+        g2.setColor(HUD_TEXT);
+        String hpText = player.getCurrentHealth() + "/" + player.getMaxHealth();
+        g2.drawString(hpText, barX + barWidth + 8, y + 23);
+
+        // Coin icon & count
+        int coinIconX = x + 186;
+        int coinIconY = y + 10;
+        g2.drawImage(spriteManager.getCoinSprite(), coinIconX, coinIconY, 16, 16, null);
+        g2.drawString("Coins: " + player.getCoinsCollected(), coinIconX + 22, y + 23);
+    }
+
     private void drawControlsHud(Graphics2D g2, int viewportHeight) {
         g2.setRenderingHint(RenderingHints.KEY_TEXT_ANTIALIASING, RenderingHints.VALUE_TEXT_ANTIALIAS_ON);
-        String text = "Move: WASD / Arrow Keys   |   Menu: Esc";
+        String text = "Move: WASD / Arrow Keys   |   Pause: Esc";
         g2.setFont(HUD_FONT);
         int paddingX = 12;
         int boxWidth = g2.getFontMetrics().stringWidth(text) + paddingX * 2;
